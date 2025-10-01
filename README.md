@@ -4,10 +4,13 @@
 
 | Version | Modloader | Support-Status |
 |:-------:|:---------:|:--------------:|
-|  1.21   | NeoForge  |       ✅        |
-| 1.20.6  | NeoForge  |       ✅        |
+| 1.21.8  | NeoForge  |       ✅        |
+|  1.21   | NeoForge  |       ⚠️       |
+| 1.20.6  | NeoForge  |       ⚠️       |
 | 1.20.4  | NeoForge  |       ❌        |
-| 1.20.1  |   Forge   |       ✅        |
+| 1.20.1  |   Forge   |       ❌        |
+
+⚠️: bug fix only
 
 ## About
 Battery box is a "Mini-Mod" that does one simple thing, it adds a block that can hold a battery!\

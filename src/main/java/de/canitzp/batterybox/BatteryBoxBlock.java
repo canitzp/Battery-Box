@@ -1,15 +1,14 @@
 package de.canitzp.batterybox;
 
 import com.mojang.serialization.MapCodec;
-import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.chat.Component;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.ItemInteractionResult;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BaseEntityBlock;
@@ -26,8 +25,6 @@ import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.phys.BlockHitResult;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.List;
-
 public class BatteryBoxBlock extends BaseEntityBlock {
 
     public static final MapCodec<BatteryBoxBlock> CODEC = simpleCodec(BatteryBoxBlock::new);
@@ -38,21 +35,14 @@ public class BatteryBoxBlock extends BaseEntityBlock {
     public static final int CHARGE_PRESENT_HIGH = 3;
     public static final int CHARGE_PRESENT_FULL = 4;
 
-    public static final BatteryBoxBlock INSTANCE = new BatteryBoxBlock();
-
-    private BatteryBoxBlock() {
-        this(Properties.of().mapColor(MapColor.METAL).strength(2.0F, 120.0F).sound(SoundType.STONE));
+    public BatteryBoxBlock(ResourceLocation location) {
+        this(Properties.of().setId(ResourceKey.create(Registries.BLOCK, location)).mapColor(MapColor.METAL).strength(2.0F, 120.0F).sound(SoundType.STONE));
     }
 
     private BatteryBoxBlock(Properties properties) {
         super(properties);
 
         this.registerDefaultState(this.getStateDefinition().any().setValue(CHARGE, CHARGE_EMPTY));
-    }
-
-    @Override
-    public void appendHoverText(ItemStack stack, Item.TooltipContext pContext, List<Component> text, TooltipFlag tooltipFlag) {
-        text.add(Component.translatable("block.batterybox.battery_box.description").withStyle(ChatFormatting.GRAY));
     }
 
     @Nullable
@@ -72,13 +62,13 @@ public class BatteryBoxBlock extends BaseEntityBlock {
     }
 
     @Override
-    protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult trace) {
+    protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult trace) {
         ItemStack heldStack = player.getItemInHand(hand);
         BlockEntity blockEntity = level.getBlockEntity(pos);
         if(blockEntity instanceof BatteryBoxBlockEntity) {
             return ((BatteryBoxBlockEntity) blockEntity).useItemOn(player, hand, heldStack);
         }
-        return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        return InteractionResult.PASS;
     }
 
     @Override
@@ -88,7 +78,7 @@ public class BatteryBoxBlock extends BaseEntityBlock {
 
     @Override
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
-        return createTickerHelper(type, BatteryBoxBlockEntity.TYPE, BatteryBoxBlockEntity::tick);
+        return createTickerHelper(type, BatteryBox.BATTERY_BOX_ENTITY_TYPE.get(), BatteryBoxBlockEntity::tick);
     }
 
     @Override
@@ -96,14 +86,4 @@ public class BatteryBoxBlock extends BaseEntityBlock {
         return Math.max(1, state.getValue(CHARGE) * 3); // max is 12
     }
 
-    @Override
-    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean flags) {
-        if(!state.is(newState.getBlock())) {
-            BlockEntity be = level.getBlockEntity(pos);
-            if(be instanceof BatteryBoxBlockEntity) {
-                ((BatteryBoxBlockEntity) be).dropContents();
-            }
-        }
-        super.onRemove(state, level, pos, newState, flags);
-    }
 }

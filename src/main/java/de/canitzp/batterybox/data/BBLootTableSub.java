@@ -2,7 +2,7 @@ package de.canitzp.batterybox.data;
 
 import de.canitzp.batterybox.BatteryBox;
 import net.minecraft.core.HolderLookup;
-import net.minecraft.data.DataGenerator;
+import net.minecraft.data.PackOutput;
 import net.minecraft.data.loot.BlockLootSubProvider;
 import net.minecraft.data.loot.LootTableProvider;
 import net.minecraft.world.flag.FeatureFlags;
@@ -16,8 +16,8 @@ import java.util.concurrent.CompletableFuture;
 
 public class BBLootTableSub extends LootTableProvider {
 
-    public BBLootTableSub(DataGenerator generator, CompletableFuture<HolderLookup.Provider> lookupProvider) {
-        super(generator.getPackOutput(), Set.of(), List.of(), lookupProvider);
+    public BBLootTableSub(PackOutput packOutput, CompletableFuture<HolderLookup.Provider> lookupProvider) {
+        super(packOutput, Set.of(), List.of(), lookupProvider);
     }
 
     @Override

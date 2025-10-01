@@ -3,21 +3,19 @@ package de.canitzp.batterybox;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.world.Containers;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.ItemInteractionResult;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.energy.IEnergyStorage;
 import net.neoforged.neoforge.items.IItemHandler;
@@ -29,8 +27,6 @@ import java.util.HashMap;
 import java.util.Map;
 
 public class BatteryBoxBlockEntity extends BlockEntity {
-
-    public static final BlockEntityType<BatteryBoxBlockEntity> TYPE = BlockEntityType.Builder.of(BatteryBoxBlockEntity::new, BatteryBoxBlock.INSTANCE).build(null);
 
     private final IEnergyStorage energyStorage = new IEnergyStorage() {
         private @Nullable IEnergyStorage getLocalStorage(){
@@ -87,7 +83,7 @@ public class BatteryBoxBlockEntity extends BlockEntity {
     };
 
     public BatteryBoxBlockEntity(BlockPos pos, BlockState state) {
-        super(TYPE, pos, state);
+        super(BatteryBox.BATTERY_BOX_ENTITY_TYPE.get(), pos, state);
     }
 
     public ItemStack getStack(){
@@ -107,24 +103,24 @@ public class BatteryBoxBlockEntity extends BlockEntity {
         return this.energyStorage;
     }
 
-    public ItemInteractionResult useItemOn(Player player, InteractionHand hand, ItemStack heldStack){
+    public InteractionResult useItemOn(Player player, InteractionHand hand, ItemStack heldStack){
         if(!this.getStack().isEmpty()){
             if(player.isShiftKeyDown()){
                 if(heldStack.isEmpty()){
                     player.setItemInHand(hand, this.getStack());
                     this.setStack(ItemStack.EMPTY);
-                    return ItemInteractionResult.SUCCESS;
+                    return InteractionResult.SUCCESS;
                 } else {
                     if (player.addItem(this.getStack())) {
                         this.setStack(ItemStack.EMPTY);
-                        return ItemInteractionResult.SUCCESS;
+                        return InteractionResult.SUCCESS;
                     }
                 }
             } else {
                 player.displayClientMessage(this.composeMessage(), true);
                 if(heldStack.getCapability(Capabilities.EnergyStorage.ITEM) != null){
                     // Case if you right click with a battery, to charge the one in your hand up
-                    return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+                    return InteractionResult.PASS;
                 }
             }
         } else if(!heldStack.isEmpty()) {
@@ -132,12 +128,12 @@ public class BatteryBoxBlockEntity extends BlockEntity {
             if(!remainingStack.equals(heldStack)){
                 this.setChanged();
                 player.setItemInHand(hand, remainingStack);
-                return ItemInteractionResult.SUCCESS;
+                return InteractionResult.SUCCESS;
             }
         } else {
             player.displayClientMessage(this.composeMessage(), true);
         }
-        return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        return InteractionResult.PASS;
     }
 
     private Component composeMessage(){
@@ -164,20 +160,16 @@ public class BatteryBoxBlockEntity extends BlockEntity {
     }
 
     @Override
-    public void loadAdditional(CompoundTag tag, HolderLookup.Provider pRegistries) {
-        super.loadAdditional(tag, pRegistries);
-        if(tag.contains("stack", Tag.TAG_COMPOUND)){
-            this.stacks.set(0, ItemStack.parseOptional(pRegistries, tag.getCompound("stack")));
-        } else {
-            this.stacks.set(0, ItemStack.EMPTY);
-        }
+    public void loadAdditional(ValueInput input) {
+        super.loadAdditional(input);
+        this.stacks.set(0, input.read("stack", ItemStack.CODEC).orElse(ItemStack.EMPTY));
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider pRegistries) {
-        super.saveAdditional(tag, pRegistries);
+    protected void saveAdditional(ValueOutput output) {
+        super.saveAdditional(output);
         if(!this.getStack().isEmpty()){
-            tag.put("stack", this.getStack().save(pRegistries, new CompoundTag()));
+            output.store("stack", ItemStack.CODEC, this.getStack());
         }
     }
 
@@ -275,4 +267,10 @@ public class BatteryBoxBlockEntity extends BlockEntity {
         return BatteryBoxBlock.CHARGE_PRESENT_FULL;
     }
 
+    @Override
+    public void preRemoveSideEffects(BlockPos pos, BlockState state) {
+        if(this.level != null){
+            this.dropContents();
+        }
+    }
 }
